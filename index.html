@@ -222,12 +222,97 @@
     80%{opacity:1;transform:translate(-50%,-50%) scale(1)}
     100%{opacity:0;transform:translate(-50%,-50%) scale(1.2)}
   }
+  /* === UI/UX IMPROVEMENT: Wave Progress Bar === */
+  .wave-progress-container{
+    display:flex;flex-direction:column;gap:4px;min-width:140px;
+  }
+  .wave-progress-bar{
+    position:relative;width:100%;height:8px;background:#1a1f3a;
+    border:1px solid var(--line);border-radius:2px;overflow:hidden;
+  }
+  .wave-progress-bar > span{
+    display:block;height:100%;background:linear-gradient(90deg,var(--acid),var(--cyan));
+    transition:width .3s;box-shadow:0 0 8px var(--acid);
+  }
+  .wave-enemies-left{
+    font-size:9px;letter-spacing:.15em;color:var(--dim);text-align:center;
+  }
+  /* === UI/UX IMPROVEMENT: Core Health Warning States === */
+  .core-bar.warning{
+    animation:core-warning-pulse 1s ease-in-out infinite;
+    border-color:var(--magenta);
+  }
+  .core-bar.critical{
+    animation:core-critical-flash 0.5s ease-in-out infinite;
+    border-color:#ff0000;
+    box-shadow:0 0 12px rgba(255,0,0,0.6);
+  }
+  @keyframes core-warning-pulse{
+    0%,100%{box-shadow:0 0 8px rgba(255,43,214,0.4)}
+    50%{box-shadow:0 0 16px rgba(255,43,214,0.8)}
+  }
+  @keyframes core-critical-flash{
+    0%,100%{box-shadow:0 0 12px rgba(255,0,0,0.6);opacity:1}
+    50%{box-shadow:0 0 24px rgba(255,0,0,0.9);opacity:0.7}
+  }
+  /* === UI/UX IMPROVEMENT: Enhanced Tooltip === */
+  .tooltip-box{
+    position:fixed;pointer-events:none;z-index:100;display:none;
+    background:rgba(4,5,12,0.98);border:1px solid var(--cyan);
+    padding:10px 12px;border-radius:6px;max-width:280px;
+    box-shadow:0 0 20px rgba(0,234,255,0.4),inset 0 0 10px rgba(0,234,255,0.1);
+    backdrop-filter:blur(8px);font-size:11px;line-height:1.5;
+    letter-spacing:.1em;color:var(--txt);
+  }
+  .tooltip-box.show{display:block;animation:tooltip-fade 0.15s ease-out}
+  @keyframes tooltip-fade{
+    from{opacity:0;transform:translate(-50%,-45%)}
+    to{opacity:1;transform:translate(-50%,-50%)}
+  }
+  .tooltip-title{
+    font-size:12px;font-weight:700;color:var(--cyan);
+    text-shadow:0 0 8px rgba(0,234,255,0.6);margin-bottom:6px;
+    letter-spacing:.2em;border-bottom:1px solid rgba(0,234,255,0.3);
+    padding-bottom:4px;
+  }
+  .tooltip-stat{
+    display:flex;justify-content:space-between;margin:3px 0;
+    color:var(--dim);
+  }
+  .tooltip-stat .stat-val{color:var(--cyan);font-weight:700}
+  .tooltip-desc{
+    margin-top:6px;padding-top:6px;
+    border-top:1px solid rgba(0,234,255,0.2);
+    color:var(--dim);font-size:10px;line-height:1.4;
+  }
+  /* === UI/UX IMPROVEMENT: Placement Feedback === */
+  .placement-valid{
+    box-shadow:0 0 20px rgba(124,255,107,0.6),inset 0 0 10px rgba(124,255,107,0.2);
+  }
+  .placement-invalid{
+    box-shadow:0 0 20px rgba(255,43,214,0.6),inset 0 0 10px rgba(255,43,214,0.2);
+  }
+  .placement-hint{
+    position:fixed;bottom:120px;left:50%;transform:translateX(-50%);
+    background:rgba(4,5,12,0.95);border:1px solid var(--acid);
+    padding:8px 16px;border-radius:4px;font-size:11px;
+    letter-spacing:.2em;color:var(--acid);z-index:90;
+    box-shadow:0 0 12px rgba(124,255,107,0.4);
+    display:none;white-space:nowrap;
+  }
+  .placement-hint.show{display:block;animation:hint-pulse 1.5s ease-in-out infinite}
+  @keyframes hint-pulse{
+    0%,100%{opacity:1}
+    50%{opacity:0.7}
+  }
   @media (max-width:600px){
     .panel{padding:4px 7px}
     .panel .lbl{display:none}
     .panel .val{font-size:12px}
     .tslot{width:64px}
     .tslot img{width:38px;height:38px}
+    .wave-progress-container{min-width:100px}
+    .tooltip-box{max-width:240px;padding:8px 10px}
   }
 </style>
 </head>
@@ -676,12 +761,15 @@ const AUDIO = (() => {
       <img id="ic-core" alt="">
       <div>
         <div class="lbl">CORE</div>
-        <div class="core-bar"><span id="v-corebar" style="width:100%"></span></div>
+        <div class="core-bar" id="core-bar-container"><span id="v-corebar" style="width:100%"></span></div>
       </div>
     </div>
     <div class="panel wave" role="status" aria-live="polite">
       <img id="ic-wave" alt="">
-      <div><div class="lbl">WAVE</div><div class="val" id="v-wave">0 / 20</div></div>
+      <div class="wave-progress-container">
+        <div class="wave-progress-bar"><span id="v-waveprogress" style="width:0%"></span></div>
+        <div class="wave-enemies-left" id="v-wavetext">Wave 0 / 20</div>
+      </div>
     </div>
     <div class="spacer"></div>
     <button class="btn" id="b-pause" title="Pause/Play" aria-label="Pause or Resume Game"><img id="ic-pause" alt=""></button>
@@ -719,6 +807,8 @@ const AUDIO = (() => {
 
   <div class="wave-badge" id="wave-badge"></div>
   <div class="tip" id="tip"></div>
+  <div class="tooltip-box" id="tooltip-box"></div>
+  <div class="placement-hint" id="placement-hint">Select a valid position on the grid</div>
   
   <!-- === PATCH 5: Custom Confirm Dialog for Restart === -->
   <div class="overlay" id="overlay-confirm">
@@ -1240,6 +1330,12 @@ function buildTowerBar(){
     el.addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); selectTower(t.id); }, {passive:false});
     el.addEventListener('touchstart', (e)=>{ e.stopPropagation(); e.preventDefault(); }, {passive:false});
     el.addEventListener('click', (e)=>{ e.stopPropagation(); e.preventDefault(); }, {passive:false});
+    // === UI/UX IMPROVEMENT: Tower Tooltip on Hover ===
+    el.addEventListener('mouseenter', (e)=>{
+      const rect = el.getBoundingClientRect();
+      showTowerTooltip(t.id, rect.left + rect.width/2, rect.top);
+    });
+    el.addEventListener('mouseleave', ()=>{ hideTowerTooltip(); });
     bar.appendChild(el);
   });
   console.log('[NULLPOINT D] tower bar built with', TOWERS.length, 'towers');
@@ -1251,10 +1347,16 @@ function selectTower(id){
     flashTip('INSUFFICIENT CREDS // NEED ' + t.cost);
     G.selectedType = null;
     refreshTowerBar();
+    hidePlacementHint();
     return;
   }
   G.selectedType = (G.selectedType===id) ? null : id;
   flashTip(G.selectedType ? ('SELECTED: '+t.name+' // TAP GRID') : 'DESELECTED');
+  if(G.selectedType){
+    showPlacementHint(true);
+  } else {
+    hidePlacementHint();
+  }
   refreshTowerBar();
 }
 function refreshTowerBar(){
@@ -1278,8 +1380,16 @@ function attachInput(){
   G.canvas.addEventListener('mousemove', ev=>{
     const p = getCellFromEvent(ev);
     G.hoverCell = p;
+    // === UI/UX IMPROVEMENT: Update placement hint based on valid position ===
+    if(G.selectedType && !G.gameOver && !G.paused){
+      const isValid = isValidTowerPlacement(p);
+      showPlacementHint(isValid);
+    }
   });
-  G.canvas.addEventListener('mouseleave', ()=>{ G.hoverCell=null; });
+  G.canvas.addEventListener('mouseleave', ()=>{ 
+    G.hoverCell=null;
+    hidePlacementHint();
+  });
   G.canvas.addEventListener('pointerdown', ev=>{
     // === PATCH 1 (continued): Canvas should ignore events if UI already handled them ===
     if(!G.started || G.gameOver || G.paused) return;
@@ -1289,14 +1399,24 @@ function attachInput(){
     tryPlaceTower(p);
   }, {passive:false});
 }
+function isValidTowerPlacement(p){
+  if(!G.selectedType) return false;
+  if(!p || p.c<0||p.r<0||p.c>=G.cols||p.r>=G.rows) return false;
+  const k = p.c+','+p.r;
+  if(G.blocked.has(k)) return false;
+  if(G.towers.find(t=>t.cellKey===k)) return false;
+  const t = TOWERS.find(x=>x.id===G.selectedType);
+  if(G.creds < t.cost) return false;
+  return true;
+}
 function tryPlaceTower(p){
   if(!G.selectedType) return;
   if(p.c<0||p.r<0||p.c>=G.cols||p.r>=G.rows) return;
   const k = p.c+','+p.r;
-  if(G.blocked.has(k)){ flashTip('PATH BLOCKED'); return; }
-  if(G.towers.find(t=>t.cellKey===k)){ flashTip('SLOT OCCUPIED'); return; }
+  if(G.blocked.has(k)){ flashTip('PATH BLOCKED'); hidePlacementHint(); return; }
+  if(G.towers.find(t=>t.cellKey===k)){ flashTip('SLOT OCCUPIED'); hidePlacementHint(); return; }
   const t = TOWERS.find(x=>x.id===G.selectedType);
-  if(G.creds < t.cost){ flashTip('INSUFFICIENT CREDS'); return; }
+  if(G.creds < t.cost){ flashTip('INSUFFICIENT CREDS'); hidePlacementHint(); return; }
   G.creds -= t.cost;
   G.towers.push({
     type:t.id, def:t,
@@ -1306,6 +1426,8 @@ function tryPlaceTower(p){
   });
   updateHUD();
   refreshTowerBar();
+  hidePlacementHint();
+  flashTip('TOWER DEPLOYED');
 }
 
 /* =========================================================
@@ -1341,6 +1463,7 @@ function startNextWave(){
   G.spawnTimer = 300;
   G.waveActive = true;
   G.wave++;
+  G.enemiesRemainingInWave = G.waveQueue.length;
   showWaveBadge('WAVE '+G.wave + (w.boss?' :: BOSS':''));
   AUDIO.sfx('sfx_wave_start');
   updateHUD();
@@ -1393,6 +1516,13 @@ function update(dt){
       // auto-start next wave after delay
       setTimeout(()=>{ if(!G.gameOver && !G.victory) startNextWave(); }, 2200);
     }
+    
+    // Update wave progress bar with enemies remaining
+    const totalInWave = G.enemiesRemainingInWave || 1;
+    const enemiesDefeated = totalInWave - G.enemies.length;
+    const waveProgress = Math.max(0, Math.min(100, (enemiesDefeated / totalInWave) * 100));
+    document.getElementById('v-waveprogress').style.width = waveProgress + '%';
+    document.getElementById('v-wavetext').textContent = 'Wave ' + G.wave + ' · ' + G.enemies.length + ' left';
   }
 
   // enemies
@@ -1893,8 +2023,68 @@ function drawProjectile(ctx, p){
    ========================================================= */
 function updateHUD(){
   document.getElementById('v-creds').textContent = Math.floor(G.creds);
-  document.getElementById('v-corebar').style.width = Math.max(0, G.integrity)+'%';
-  document.getElementById('v-wave').textContent = G.wave + ' / ' + WAVES.length;
+  
+  // Update core health bar with warning states
+  const coreBarContainer = document.getElementById('core-bar-container');
+  const coreBarFill = document.getElementById('v-corebar');
+  coreBarFill.style.width = Math.max(0, G.integrity)+'%';
+  
+  // Add warning/critical visual states
+  coreBarContainer.classList.remove('warning', 'critical');
+  if(G.integrity <= 25){
+    coreBarContainer.classList.add('critical');
+  } else if(G.integrity <= 50){
+    coreBarContainer.classList.add('warning');
+  }
+  
+  // Update wave progress
+  const waveProgress = document.getElementById('v-waveprogress');
+  const waveText = document.getElementById('v-wavetext');
+  const totalWaves = WAVES.length;
+  const waveProgressPercent = (G.wave / totalWaves) * 100;
+  waveProgress.style.width = waveProgressPercent + '%';
+  waveText.textContent = 'Wave ' + G.wave + ' / ' + totalWaves;
+}
+
+/* =========================================================
+   UI/UX IMPROVEMENTS: Tooltip System
+   ========================================================= */
+function showTowerTooltip(towerId, x, y){
+  const tooltip = document.getElementById('tooltip-box');
+  const tower = TOWERS.find(t => t.id === towerId);
+  if(!tower) return;
+  
+  tooltip.innerHTML = `
+    <div class="tooltip-title">${tower.name}</div>
+    <div class="tooltip-stat"><span>Damage:</span><span class="stat-val">${tower.dmg}</span></div>
+    <div class="tooltip-stat"><span>Range:</span><span class="stat-val">${tower.range}</span></div>
+    <div class="tooltip-stat"><span>Rate:</span><span class="stat-val">${(1000/tower.rate).toFixed(1)}/s</span></div>
+    <div class="tooltip-stat"><span>Cost:</span><span class="stat-val">${tower.cost}</span></div>
+    <div class="tooltip-desc">${tower.desc}</div>
+  `;
+  
+  tooltip.style.left = x + 'px';
+  tooltip.style.top = y + 'px';
+  tooltip.classList.add('show');
+}
+
+function hideTowerTooltip(){
+  const tooltip = document.getElementById('tooltip-box');
+  tooltip.classList.remove('show');
+}
+
+function showPlacementHint(valid){
+  const hint = document.getElementById('placement-hint');
+  hint.textContent = valid ? 'Valid position - Click to place' : 'Invalid position - Select another spot';
+  hint.style.borderColor = valid ? 'var(--acid)' : 'var(--magenta)';
+  hint.style.color = valid ? 'var(--acid)' : 'var(--magenta)';
+  hint.style.boxShadow = valid ? '0 0 12px rgba(124,255,107,0.4)' : '0 0 12px rgba(255,43,214,0.4)';
+  hint.classList.add('show');
+}
+
+function hidePlacementHint(){
+  const hint = document.getElementById('placement-hint');
+  hint.classList.remove('show');
 }
 
 /* =========================================================
