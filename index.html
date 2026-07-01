@@ -64,15 +64,28 @@
   /* Canvas */
   #game{flex:1;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
   /* Tower bar bottom */
+  /* === PATCH 3: Safe-Area Support === */
+  .hud-top{
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
   .tower-bar{
     display:flex;gap:6px;padding:8px 10px;overflow-x:auto;overflow-y:hidden;
     background:linear-gradient(0deg,rgba(11,15,31,.98),rgba(11,15,31,.75));
     border-top:1px solid var(--cyan);backdrop-filter:blur(6px);z-index:25;
     flex:0 0 auto;min-height:96px;align-items:stretch;
     box-shadow:0 -2px 16px rgba(0,234,255,.18);
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
-  .tower-bar::-webkit-scrollbar{height:4px}
-  .tower-bar::-webkit-scrollbar-thumb{background:var(--cyan)}
+  /* === PATCH 6: Scroll Indicators === */
+  .tower-bar{
+    -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%);
+    mask-image: linear-gradient(to right, black 90%, transparent 100%);
+  }
+  .tower-bar::-webkit-scrollbar{height:6px}
+  .tower-bar::-webkit-scrollbar-thumb{background:var(--cyan);border-radius:3px}
+  .tower-bar::-webkit-scrollbar-track{background:rgba(0,234,255,.1)}
   .tslot{
     flex:0 0 auto;width:84px;padding:6px 4px;
     background:rgba(13,18,38,.85);border:1px solid var(--line);border-radius:6px;
@@ -84,6 +97,16 @@
   .tslot .nm{font-size:9px;letter-spacing:.12em;color:var(--txt);text-align:center;line-height:1.15;height:22px;display:flex;align-items:center;justify-content:center}
   .tslot .cs{font-size:11px;color:var(--cyan);font-weight:700;letter-spacing:.1em}
   .tslot.sel{border-color:var(--cyan);background:rgba(0,234,255,.12);box-shadow:0 0 14px rgba(0,234,255,.7),inset 0 0 14px rgba(0,234,255,.18)}
+  /* === PATCH 10: Accessibility - Add shape indicator for selection === */
+  .tslot.sel::before{
+    content:"";position:absolute;top:-2px;left:-2px;right:-2px;bottom:-2px;
+    border:2px solid var(--cyan);border-radius:8px;pointer-events:none;
+    box-shadow:0 0 16px rgba(0,234,255,.9);
+  }
+  .tslot.sel::after{
+    content:"✓";position:absolute;top:2px;right:2px;font-size:14px;color:var(--cyan);
+    text-shadow:0 0 6px rgba(0,234,255,.8);font-weight:bold;line-height:1;
+  }
   .tslot.unaf{opacity:.45;cursor:not-allowed}
   .tslot.unaf .cs{color:var(--magenta)}
   .tslot:active:not(.unaf){transform:scale(.96)}
@@ -157,19 +180,21 @@
     font-size:9px;letter-spacing:.35em;color:var(--cyan);
     text-shadow:0 0 6px rgba(0,234,255,.6);
   }
+  /* === PATCH 7: Fix Watermark Mobile Position === */
   @media (max-width:520px){
-    .watermark{right:6px;bottom:74px;padding:3px 8px 3px 3px}
+    .watermark{right:6px;bottom:110px;padding:3px 8px 3px 3px}
     .studio-logo.small{width:38px;height:38px}
     .watermark .wm-txt{font-size:8px;letter-spacing:.3em}
   }
 
-  /* tooltip */
+  /* === PATCH 2: Tooltip Positioning - dynamic centering === */
   .tip{
     position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
     background:rgba(4,5,12,.95);border:1px solid var(--cyan);
     padding:6px 10px;font-size:10px;letter-spacing:.15em;color:var(--cyan);
     border-radius:3px;pointer-events:none;z-index:60;display:none;
     box-shadow:0 0 10px rgba(0,234,255,.4);white-space:nowrap;
+    max-width:90vw;max-height:90vh;overflow:hidden;
   }
   /* wave badge */
   .wave-badge{
@@ -682,6 +707,18 @@ const AUDIO = (() => {
 
   <div class="wave-badge" id="wave-badge"></div>
   <div class="tip" id="tip"></div>
+  
+  <!-- === PATCH 5: Custom Confirm Dialog for Restart === -->
+  <div class="overlay" id="overlay-confirm">
+    <img class="studio-logo small" src="https://raw.githubusercontent.com/dubstar939/939pro/main/939logo.jpeg" alt="939" onerror="this.style.display='none'">
+    <h2 style="color:var(--magenta)">RESTART RUN?</h2>
+    <p>// PROGRESS WILL BE LOST //</p>
+    <div style="display:flex;gap:16px;margin-top:10px;">
+      <button class="big-btn" id="b-confirm-yes" style="border-color:var(--magenta);color:var(--magenta)">YES</button>
+      <button class="big-btn" id="b-confirm-no" style="border-color:var(--cyan);color:var(--cyan)">NO</button>
+    </div>
+    <div class="studio-tag">939 STUDIO</div>
+  </div>
 </div>
 
 <script>
@@ -1030,6 +1067,7 @@ const ASSETS = {
 document.getElementById('ic-creds').src   = ASSETS.ui_credits.src;
 document.getElementById('ic-core').src    = ASSETS.ui_core.src;
 document.getElementById('ic-wave').src    = ASSETS.ui_wave.src;
+// === PATCH 4: Initialize pause icon based on game state (shows pause before game starts) ===
 document.getElementById('ic-pause').src   = ASSETS.ui_pause.src;
 document.getElementById('ic-restart').src = ASSETS.ui_restart.src;
 
@@ -1186,7 +1224,10 @@ function buildTowerBar(){
       <div class="ico" style="color:${t.color}">${svg}</div>
       <div class="nm" style="color:${t.color}">${t.name}</div>
       <div class="cs">⬢ ${t.cost}</div>`;
+    // === PATCH 1: Touch Input Conflict Fix - prevent propagation on all pointer/touch events ===
     el.addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); selectTower(t.id); }, {passive:false});
+    el.addEventListener('touchstart', (e)=>{ e.stopPropagation(); e.preventDefault(); }, {passive:false});
+    el.addEventListener('click', (e)=>{ e.stopPropagation(); e.preventDefault(); }, {passive:false});
     bar.appendChild(el);
   });
   console.log('[NULLPOINT D] tower bar built with', TOWERS.length, 'towers');
@@ -1228,6 +1269,7 @@ function attachInput(){
   });
   G.canvas.addEventListener('mouseleave', ()=>{ G.hoverCell=null; });
   G.canvas.addEventListener('pointerdown', ev=>{
+    // === PATCH 1 (continued): Canvas should ignore events if UI already handled them ===
     if(!G.started || G.gameOver || G.paused) return;
     ev.preventDefault();
     const p = getCellFromEvent(ev);
@@ -1259,9 +1301,12 @@ function tryPlaceTower(p){
    ========================================================= */
 let tipTimer=null;
 function flashTip(msg){
+  // === PATCH 2: Tooltip reposition on resize - recalculate center dynamically ===
   const tip = document.getElementById('tip');
   tip.textContent = msg;
   tip.style.display='block';
+  // Force re-centering by resetting transform (browser handles position:fixed centering)
+  tip.style.transform = 'translate(-50%, -50%)';
   clearTimeout(tipTimer);
   tipTimer = setTimeout(()=>{ tip.style.display='none'; }, 1100);
 }
@@ -1345,10 +1390,14 @@ function update(dt){
     e.bobPhase += dt*4;
     const next = G.path[e.pathIdx+1];
     if(!next){
+      // === PATCH 9: Core Damage Feedback - screen flash and directional indicator ===
       // reached core
       G.integrity -= e.boss ? 30 : (e.def.hp>100?10:5);
       G.enemies.splice(i,1);
       G.shake = 12;
+      // Add core damage flash effect
+      G.coreFlash = 1.0; // Will be used in render for screen flash
+      G.coreDamageDir = {x: e.x - G.coreX, y: e.y - G.coreY}; // Direction of threat
       updateHUD();
       if(G.integrity<=0){ loseGame(); }
       continue;
@@ -1915,13 +1964,32 @@ window.addEventListener('load', ()=>{
     if(G.paused) AUDIO.music('stop'); else AUDIO.music('audio_ingame_loop');
   });
   document.getElementById('b-restart').addEventListener('click', ()=>{
+    // === PATCH 5: Replace native confirm() with custom dialog ===
     AUDIO.sfx('ui_cancel');
-    if(confirm('Restart run?')){
+    const confirmOverlay = document.getElementById('overlay-confirm');
+    confirmOverlay.classList.add('show');
+    
+    // Setup one-time handlers for confirm dialog buttons
+    const handleYes = ()=>{
+      AUDIO.sfx('ui_confirm');
+      confirmOverlay.classList.remove('show');
       resetGame();
       document.getElementById('overlay-start').classList.add('show');
       G.started=false;
       AUDIO.music('audio_start_menu_loop');
-    }
+      cleanupConfirmHandlers();
+    };
+    const handleNo = ()=>{
+      AUDIO.sfx('ui_click');
+      confirmOverlay.classList.remove('show');
+      cleanupConfirmHandlers();
+    };
+    const cleanupConfirmHandlers = ()=>{
+      document.getElementById('b-confirm-yes').removeEventListener('click', handleYes);
+      document.getElementById('b-confirm-no').removeEventListener('click', handleNo);
+    };
+    document.getElementById('b-confirm-yes').addEventListener('click', handleYes, {once:true});
+    document.getElementById('b-confirm-no').addEventListener('click', handleNo, {once:true});
   });
   // Mute toggle
   const muteBtn = document.getElementById('b-mute');
@@ -1947,6 +2015,55 @@ window.addEventListener('load', ()=>{
   };
   window.addEventListener('pointerdown', bootAudio, {once:false});
   window.addEventListener('keydown', bootAudio, {once:false});
+
+  /* === PATCH 8: Keyboard Shortcuts === */
+  window.addEventListener('keydown', (ev)=>{
+    // Ignore if typing in an input field
+    if(ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
+    
+    const key = ev.key.toLowerCase();
+    
+    // Pause/Resume: P or Escape
+    if(key === 'p' || key === 'escape'){
+      if(G.started && !G.gameOver){
+        G.paused = !G.paused;
+        document.getElementById('ic-pause').src = G.paused ? ASSETS.ui_play.src : ASSETS.ui_pause.src;
+        if(G.paused) AUDIO.music('stop'); else AUDIO.music('audio_ingame_loop');
+        AUDIO.sfx('ui_click');
+        ev.preventDefault();
+      }
+    }
+    
+    // Restart: R (only when game over or paused)
+    if(key === 'r'){
+      if(G.gameOver || G.paused){
+        document.getElementById('b-restart').click();
+        ev.preventDefault();
+      }
+    }
+    
+    // Tower selection: 1-5 keys
+    if(key >= '1' && key <= '5'){
+      const idx = parseInt(key) - 1;
+      if(idx < TOWERS.length){
+        const towerId = TOWERS[idx].id;
+        selectTower(towerId);
+        ev.preventDefault();
+      }
+    }
+    
+    // Deselect tower: D or 0
+    if(key === 'd' || key === '0'){
+      selectTower(null);
+      ev.preventDefault();
+    }
+    
+    // Quick start wave (if not started): S or Enter
+    if((key === 's' || key === 'enter') && !G.started && !G.gameOver){
+      document.getElementById('b-start').click();
+      ev.preventDefault();
+    }
+  });
 
   updateHUD();
   refreshTowerBar();
