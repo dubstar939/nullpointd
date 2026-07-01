@@ -58,6 +58,10 @@
     padding:6px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;
     transition:all .15s;
   }
+  .btn:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:2px;
+    box-shadow:0 0 10px rgba(0,234,255,.5),inset 0 0 10px rgba(0,234,255,.2);
+  }
   .btn img{width:24px;height:24px;display:block;filter:drop-shadow(0 0 5px currentColor)}
   .btn:hover{border-color:var(--cyan);box-shadow:0 0 10px rgba(0,234,255,.4)}
   .btn:active{transform:scale(.95)}
@@ -91,6 +95,10 @@
     background:rgba(13,18,38,.85);border:1px solid var(--line);border-radius:6px;
     cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;
     position:relative;transition:all .2s;
+  }
+  .tslot:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:2px;
+    box-shadow:0 0 12px rgba(0,234,255,.6),inset 0 0 12px rgba(0,234,255,.2);
   }
   .tslot .ico{width:48px;height:48px;display:block;pointer-events:none}
   .tslot .ico svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px currentColor)}
@@ -137,6 +145,10 @@
     color:var(--cyan);font-family:inherit;font-size:14px;letter-spacing:.3em;cursor:pointer;
     box-shadow:0 0 14px rgba(0,234,255,.4),inset 0 0 14px rgba(0,234,255,.15);
     border-radius:4px;transition:all .15s;
+  }
+  .big-btn:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:2px;
+    box-shadow:0 0 16px rgba(0,234,255,.6),inset 0 0 16px rgba(0,234,255,.25);
   }
   .big-btn:hover{background:rgba(0,234,255,.2);transform:translateY(-1px)}
   .big-btn:active{transform:scale(.97)}
@@ -655,31 +667,31 @@ const AUDIO = (() => {
 
 
 <div id="stage">
-  <div class="hud-top">
-    <div class="panel creds">
+  <div class="hud-top" role="region" aria-label="Game Status">
+    <div class="panel creds" role="status" aria-live="polite">
       <img id="ic-creds" alt="">
       <div><div class="lbl">CREDS</div><div class="val" id="v-creds">200</div></div>
     </div>
-    <div class="panel core">
+    <div class="panel core" role="status" aria-live="polite">
       <img id="ic-core" alt="">
       <div>
         <div class="lbl">CORE</div>
         <div class="core-bar"><span id="v-corebar" style="width:100%"></span></div>
       </div>
     </div>
-    <div class="panel wave">
+    <div class="panel wave" role="status" aria-live="polite">
       <img id="ic-wave" alt="">
       <div><div class="lbl">WAVE</div><div class="val" id="v-wave">0 / 20</div></div>
     </div>
     <div class="spacer"></div>
-    <button class="btn" id="b-pause" title="Pause/Play"><img id="ic-pause" alt=""></button>
-    <button class="btn" id="b-restart" title="Restart"><img id="ic-restart" alt=""></button>
-    <button class="btn" id="b-mute" title="Mute / Unmute" style="font-family:'Orbitron',sans-serif;font-weight:700;font-size:14px;color:var(--cyan);min-width:44px;">🔊</button>
+    <button class="btn" id="b-pause" title="Pause/Play" aria-label="Pause or Resume Game"><img id="ic-pause" alt=""></button>
+    <button class="btn" id="b-restart" title="Restart" aria-label="Restart Game"><img id="ic-restart" alt=""></button>
+    <button class="btn" id="b-mute" title="Mute / Unmute" aria-label="Mute or Unmute Audio" style="font-family:'Orbitron',sans-serif;font-weight:700;font-size:14px;color:var(--cyan);min-width:44px;">🔊</button>
   </div>
 
   <canvas id="game"></canvas>
 
-  <div class="tower-bar" id="tower-bar"></div>
+  <div class="tower-bar" id="tower-bar" role="region" aria-label="Tower Selection">
 
   <div class="overlay show" id="overlay-start">
     <img class="studio-logo" src="https://raw.githubusercontent.com/dubstar939/939pro/main/939logo.jpeg" alt="939 Studio" onerror="this.style.display='none'">
@@ -689,14 +701,14 @@ const AUDIO = (() => {
     Place hacked street-tech towers along the circuit grid.<br>
     Tap a tower in the bar, then tap the grid to deploy.<br>
     Survive 20 waves of rogue cyber-units.</p>
-    <button class="big-btn" id="b-start">▶ JACK IN</button>
+    <button class="big-btn" id="b-start" aria-label="Start Game">▶ JACK IN</button>
   </div>
 
   <div class="overlay" id="overlay-end">
     <img class="studio-logo" src="https://raw.githubusercontent.com/dubstar939/939pro/main/939logo.jpeg" alt="939 Studio" onerror="this.style.display='none'">
     <h2 id="end-title" class="bad">CORE BREACHED</h2>
     <p id="end-msg">// THE CITY HAS FALLEN //</p>
-    <button class="big-btn" id="b-again">⟲ RETRY</button>
+    <button class="big-btn" id="b-again" aria-label="Play Again">⟲ RETRY</button>
     <div class="studio-tag">939 STUDIO</div>
   </div>
 
@@ -714,8 +726,8 @@ const AUDIO = (() => {
     <h2 style="color:var(--magenta)">RESTART RUN?</h2>
     <p>// PROGRESS WILL BE LOST //</p>
     <div style="display:flex;gap:16px;margin-top:10px;">
-      <button class="big-btn" id="b-confirm-yes" style="border-color:var(--magenta);color:var(--magenta)">YES</button>
-      <button class="big-btn" id="b-confirm-no" style="border-color:var(--cyan);color:var(--cyan)">NO</button>
+      <button class="big-btn" id="b-confirm-yes" aria-label="Confirm Restart" style="border-color:var(--magenta);color:var(--magenta)">YES</button>
+      <button class="big-btn" id="b-confirm-no" aria-label="Cancel Restart" style="border-color:var(--cyan);color:var(--cyan)">NO</button>
     </div>
     <div class="studio-tag">939 STUDIO</div>
   </div>
@@ -2023,8 +2035,8 @@ window.addEventListener('load', ()=>{
     
     const key = ev.key.toLowerCase();
     
-    // Pause/Resume: P or Escape
-    if(key === 'p' || key === 'escape'){
+    // Pause/Resume: P or Escape or Space
+    if(key === 'p' || key === 'escape' || key === ' '){
       if(G.started && !G.gameOver){
         G.paused = !G.paused;
         document.getElementById('ic-pause').src = G.paused ? ASSETS.ui_play.src : ASSETS.ui_pause.src;
@@ -2052,8 +2064,8 @@ window.addEventListener('load', ()=>{
       }
     }
     
-    // Deselect tower: D or 0
-    if(key === 'd' || key === '0'){
+    // Deselect tower: D or 0 or Delete or Backspace
+    if(key === 'd' || key === '0' || key === 'delete' || key === 'backspace'){
       selectTower(null);
       ev.preventDefault();
     }
@@ -2062,6 +2074,28 @@ window.addEventListener('load', ()=>{
     if((key === 's' || key === 'enter') && !G.started && !G.gameOver){
       document.getElementById('b-start').click();
       ev.preventDefault();
+    }
+    
+    // Tower bar horizontal scroll: Arrow Left/Right
+    if(key === 'arrowleft' || key === 'arrowright'){
+      const towerBar = document.querySelector('.tower-bar');
+      if(towerBar){
+        const scrollAmount = 100;
+        towerBar.scrollBy({
+          left: key === 'arrowleft' ? -scrollAmount : scrollAmount,
+          behavior: 'smooth'
+        });
+        ev.preventDefault();
+      }
+    }
+    
+    // Focus first tower slot: F
+    if(key === 'f'){
+      const firstSlot = document.querySelector('.tslot');
+      if(firstSlot){
+        firstSlot.focus();
+        ev.preventDefault();
+      }
     }
   });
 
