@@ -165,10 +165,11 @@
 
   /* tooltip */
   .tip{
-    position:absolute;background:rgba(4,5,12,.95);border:1px solid var(--cyan);
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:rgba(4,5,12,.95);border:1px solid var(--cyan);
     padding:6px 10px;font-size:10px;letter-spacing:.15em;color:var(--cyan);
-    border-radius:3px;pointer-events:none;z-index:30;display:none;
-    box-shadow:0 0 10px rgba(0,234,255,.4);
+    border-radius:3px;pointer-events:none;z-index:60;display:none;
+    box-shadow:0 0 10px rgba(0,234,255,.4);white-space:nowrap;
   }
   /* wave badge */
   .wave-badge{
@@ -1261,8 +1262,6 @@ function flashTip(msg){
   const tip = document.getElementById('tip');
   tip.textContent = msg;
   tip.style.display='block';
-  tip.style.left = (G.W/2 - 80)+'px';
-  tip.style.top  = (G.H/2)+'px';
   clearTimeout(tipTimer);
   tipTimer = setTimeout(()=>{ tip.style.display='none'; }, 1100);
 }
