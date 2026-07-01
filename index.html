@@ -1185,8 +1185,7 @@ function buildTowerBar(){
       <div class="ico" style="color:${t.color}">${svg}</div>
       <div class="nm" style="color:${t.color}">${t.name}</div>
       <div class="cs">⬢ ${t.cost}</div>`;
-    el.addEventListener('click', (e)=>{ e.stopPropagation(); selectTower(t.id); });
-    el.addEventListener('touchstart', (e)=>{ e.stopPropagation(); selectTower(t.id); }, {passive:true});
+    el.addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); selectTower(t.id); }, {passive:false});
     bar.appendChild(el);
   });
   console.log('[NULLPOINT D] tower bar built with', TOWERS.length, 'towers');
@@ -1227,18 +1226,12 @@ function attachInput(){
     G.hoverCell = p;
   });
   G.canvas.addEventListener('mouseleave', ()=>{ G.hoverCell=null; });
-  const handleTap = ev=>{
+  G.canvas.addEventListener('pointerdown', ev=>{
+    if(!G.started || G.gameOver || G.paused) return;
     ev.preventDefault();
-    if(!G.started || G.gameOver) return;
     const p = getCellFromEvent(ev);
     G.hoverCell = p;
     tryPlaceTower(p);
-  };
-  G.canvas.addEventListener('click', handleTap);
-  G.canvas.addEventListener('touchstart', ev=>{
-    const p = getCellFromEvent(ev);
-    G.hoverCell = p;
-    handleTap(ev);
   }, {passive:false});
 }
 function tryPlaceTower(p){
